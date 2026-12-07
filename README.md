@@ -2,6 +2,9 @@
 
 This repository contains both assignment tasks. Hostel and incident examples use fictional data only.
 
+## Github URL
+https://github.com/goyalsushant/nagp-agentic-ai
+
 ## Task 1: Hostel Concierge
 
 Requirements: Node.js 22.18+ and npm. The app uses the official MCP TypeScript SDK v2, LangGraph.js, Zod, Vitest, and an optional OpenAI-compatible model through LangChain.
