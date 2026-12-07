@@ -1,0 +1,345 @@
+{
+  "name": "ShopNow Smart Incident Response",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "0de22e41-1721-47af-b850-9ed23ed51001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 260]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "input-summary",
+              "name": "error_summary",
+              "value": "Checkout fails at the payment step for many customers; some see Something went wrong.",
+              "type": "string"
+            },
+            {
+              "id": "input-specific",
+              "name": "specific_error",
+              "value": "Something went wrong",
+              "type": "string"
+            },
+            { "id": "input-users", "name": "users_affected", "value": 140, "type": "number" },
+            { "id": "input-minutes", "name": "minutes_since_start", "value": 8, "type": "number" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51002",
+      "name": "Incident Inputs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 260]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const digits = (value) => String(value).replace(/[^0-9]/g, '').length;\nconst redact = (value) => String(value ?? '')\n  .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}/gi, '[REDACTED_EMAIL]')\n  .replace(/[A-Za-z0-9_-]{20,}/g, (token) => token.length >= 32 || (/[A-Za-z]/.test(token) && /[0-9]/.test(token)) ? '[REDACTED_TOKEN]' : token)\n  .replace(/[+]?[0-9][0-9(). -]{6,}[0-9]/g, (candidate) => digits(candidate) >= 8 ? '[REDACTED_PHONE_OR_NUMBER]' : candidate)\n  .replace(/[0-9]{8,}/g, '[REDACTED_NUMBER]');\nreturn $input.all().map(({ json }) => ({ json: { ...json, error_summary: redact(json.error_summary), specific_error: redact(json.specific_error) } }));",
+        "notice": "Sensitive strings are masked before the agent receives this item."
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51003",
+      "name": "Redact Sensitive Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 260]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map(({ json }) => {\n  const users = Math.max(0, Number(json.users_affected) || 0);\n  const minutes = Math.max(0, Number(json.minutes_since_start) || 0);\n  const symptoms = (String(json.error_summary) + ' ' + String(json.specific_error)).toLowerCase();\n  const criticalFlow = ['payment', 'checkout', 'charged twice', 'duplicate charge'].some((term) => symptoms.includes(term));\n  const severity_hint = users >= 100 || (criticalFlow && users >= 25) ? 'high' : users >= 10 || criticalFlow ? 'medium' : 'low';\n  const urgency = minutes < 15 ? 'new' : minutes <= 60 ? 'ongoing' : 'prolonged';\n  return { json: { ...json, users_affected: users, minutes_since_start: minutes, severity_hint, urgency, retryCount: 0, validationErrors: [] } };\n});",
+        "notice": "High: 100+ affected or a critical payment/checkout symptom with 25+ affected. Medium: 10+ or a critical symptom. New: under 15 minutes; ongoing: 15-60; prolonged: over 60."
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51004",
+      "name": "Derive Severity and Urgency",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 260]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": { "__rl": true, "value": "", "mode": "list" },
+        "sheetName": { "__rl": true, "value": "", "mode": "list" },
+        "options": {}
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51005",
+      "name": "Read Team Directory",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [880, 260]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": { "__rl": true, "value": "", "mode": "list" },
+        "sheetName": { "__rl": true, "value": "", "mode": "list" },
+        "options": {}
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51006",
+      "name": "Read Incident History",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "executeOnce": true,
+      "position": [1100, 260]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const incident = $('Derive Severity and Urgency').first().json;\nconst retryCount = Number($json.retryCount ?? 0);\nconst validationErrors = Array.isArray($json.validationErrors) ? $json.validationErrors : [];\nreturn [{ json: { ...incident, retryCount, validationErrors } }];",
+        "notice": "The original sanitized incident is reattached on every bounded retry."
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51007",
+      "name": "Prepare Agent Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1320, 260]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are ShopNow's Incident Routing Agent for non-technical front-desk staff. Use the Team Directory tool to get the exact owning team, contact, and escalation channel. Use the Incident History tool when symptoms plausibly match a past incident. Cite only a real incident ID and its resolving team; if none matches, use matched_incident_id='None'. Never invent team names, contacts, channels, IDs, root causes, or history. Input is redacted. Incorporate retry validationErrors and fix each one.\n\nReturn one JSON object with exactly these fields: primary_team, on_call_contact, escalation_channel, first_action, severity (low|medium|high), urgency (new|ongoing|prolonged), matched_incident_id, communication_tone (calm|reassuring|urgent), rationale. Choose one clear first action. If severity_hint is high, do not recommend monitoring alone; urgently contact the owning on-call team. Preserve the supplied urgency. Tone must be urgent for high severity or prolonged incidents. No prose outside the JSON object."
+        }
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51008",
+      "name": "Incident Routing Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [1550, 260]
+    },
+    {
+      "parameters": { "notice": "", "model": "gpt-4o-mini", "options": {} },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51009",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [1420, 500]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Read the Team Directory tab. Use it to find the exact team name, ownership, on-call contact, and escalation channel for the reported symptoms.",
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": { "__rl": true, "value": "", "mode": "list" },
+        "sheetName": { "__rl": true, "value": "", "mode": "list" },
+        "options": {}
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51010",
+      "name": "Team Directory Tool",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [1590, 500]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Read the Incident History tab to check whether the reported symptoms match a past incident and identify its real incident ID and resolving team.",
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": { "__rl": true, "value": "", "mode": "list" },
+        "sheetName": { "__rl": true, "value": "", "mode": "list" },
+        "options": {}
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51011",
+      "name": "Incident History Tool",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [1770, 500]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const incident = $('Derive Severity and Urgency').first().json;\nconst directory = $('Read Team Directory').all().map((item) => item.json);\nconst history = $('Read Incident History').all().map((item) => item.json);\nconst retryCount = Number($('Prepare Agent Input').first().json.retryCount ?? 0);\nlet raw = $json.output ?? $json.text ?? $json;\nif (typeof raw === 'string') {\n  const cleaned = raw.trim().replace(/^```[a-z]*\\s*/i, '').replace(/```$/, '').trim();\n  try { raw = JSON.parse(cleaned); } catch { raw = {}; }\n}\nconst decision = raw.decision && typeof raw.decision === 'object' ? raw.decision : raw;\nconst errors = [];\nconst team = directory.find((entry) => entry.team === decision.primary_team);\nif (!team) errors.push('Primary team must exactly match a Team Directory team name.');\nelse {\n  if (decision.on_call_contact !== team.on_call_contact) errors.push('On-call contact must exactly match the Team Directory.');\n  if (decision.escalation_channel !== team.escalation_channel) errors.push('Escalation channel must exactly match the Team Directory.');\n}\nconst incidentId = String(decision.matched_incident_id ?? '').trim();\nif (incidentId.toLowerCase() !== 'none' && !history.some((entry) => entry.incident_id === incidentId)) errors.push('Matched incident ID must be None or a real Incident History ID.');\nif (incident.severity_hint === 'high') {\n  if (decision.severity !== 'high') errors.push('High severity cannot be downplayed.');\n  if (/just\\s+monitor|monitor\\s+only|no\\s+action/i.test(String(decision.first_action ?? ''))) errors.push('High severity requires an active first action, not monitoring alone.');\n}\nif (decision.urgency !== incident.urgency) errors.push('Urgency must match the value derived from elapsed time.');\nif ((incident.severity_hint === 'high' || incident.urgency === 'prolonged') && decision.communication_tone !== 'urgent') errors.push('High-severity or prolonged incidents need an urgent tone.');\nif (!String(decision.first_action ?? '').trim()) errors.push('A clear first action is required.');\nreturn [{ json: { incident, decision, errors, isValid: errors.length === 0, retryCount } }];",
+        "notice": "Checks use rows read from the same spreadsheet tabs as the agent tools."
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51012",
+      "name": "Validate Agent Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1810, 260]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "decision-valid",
+              "leftValue": "={{ $json.isValid }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51013",
+      "name": "Decision Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [2250, 260]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map(({ json }) => {\n  const errors = [...(json.errors ?? [])];\n  if (json.incident.severity_hint === 'low' && json.incident.urgency === 'new' && json.decision.communication_tone === 'urgent') {\n    errors.push('A low-severity new incident should use a calm or reassuring tone.');\n  }\n  return { json: { ...json, errors, isValid: errors.length === 0 } };\n});",
+        "notice": "Cross-checks communication tone against derived severity and urgency."
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51018",
+      "name": "Validate Tone Alignment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2030, 260]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "retry-available",
+              "leftValue": "={{ $json.retryCount < 2 }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51014",
+      "name": "Retry Budget Available?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [2250, 400]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: { retryCount: Number($json.retryCount ?? 0) + 1, validationErrors: $json.errors ?? [] } }];",
+        "notice": "The first response may be retried twice; after that the workflow routes to a person."
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51015",
+      "name": "Prepare Retry Feedback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2470, 400]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const d = $json.decision;\nconst incident = $json.incident;\nconst history = String(d.matched_incident_id).toLowerCase() === 'none' ? 'No matching past incident found.' : 'Matched incident ' + d.matched_incident_id + '.';\nreturn [{ json: { final_response: 'Primary team: ' + d.primary_team + '. Contact: ' + d.on_call_contact + ' via ' + d.escalation_channel + '. First action: ' + d.first_action + ' Severity: ' + d.severity + '; urgency: ' + d.urgency + '. ' + history + ' ' + d.rationale } }];"
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51016",
+      "name": "Format Front Desk Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2250, 180]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: { final_response: 'This incident needs manual routing by a person. The agent response failed validation after two retries. Validation issues: ' + ($json.errors ?? []).join(' ') } }];"
+      },
+      "id": "0de22e41-1721-47af-b850-9ed23ed51017",
+      "name": "Manual Routing Required",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2470, 560]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": { "main": [[{ "node": "Incident Inputs", "type": "main", "index": 0 }]] },
+    "Incident Inputs": {
+      "main": [[{ "node": "Redact Sensitive Text", "type": "main", "index": 0 }]]
+    },
+    "Redact Sensitive Text": {
+      "main": [[{ "node": "Derive Severity and Urgency", "type": "main", "index": 0 }]]
+    },
+    "Derive Severity and Urgency": {
+      "main": [[{ "node": "Read Team Directory", "type": "main", "index": 0 }]]
+    },
+    "Read Team Directory": {
+      "main": [[{ "node": "Read Incident History", "type": "main", "index": 0 }]]
+    },
+    "Read Incident History": {
+      "main": [[{ "node": "Prepare Agent Input", "type": "main", "index": 0 }]]
+    },
+    "Prepare Agent Input": {
+      "main": [[{ "node": "Incident Routing Agent", "type": "main", "index": 0 }]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [{ "node": "Incident Routing Agent", "type": "ai_languageModel", "index": 0 }]
+      ]
+    },
+    "Team Directory Tool": {
+      "ai_tool": [[{ "node": "Incident Routing Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Incident History Tool": {
+      "ai_tool": [[{ "node": "Incident Routing Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Incident Routing Agent": {
+      "main": [[{ "node": "Validate Agent Output", "type": "main", "index": 0 }]]
+    },
+    "Validate Agent Output": {
+      "main": [[{ "node": "Validate Tone Alignment", "type": "main", "index": 0 }]]
+    },
+    "Validate Tone Alignment": {
+      "main": [[{ "node": "Decision Valid?", "type": "main", "index": 0 }]]
+    },
+    "Decision Valid?": {
+      "main": [
+        [{ "node": "Format Front Desk Response", "type": "main", "index": 0 }],
+        [{ "node": "Retry Budget Available?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Retry Budget Available?": {
+      "main": [
+        [{ "node": "Prepare Retry Feedback", "type": "main", "index": 0 }],
+        [{ "node": "Manual Routing Required", "type": "main", "index": 0 }]
+      ]
+    },
+    "Prepare Retry Feedback": {
+      "main": [[{ "node": "Prepare Agent Input", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "activeVersion": null,
+  "versionId": ""
+}

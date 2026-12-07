@@ -1,0 +1,27 @@
+[
+  {
+    "id": "veg-sandwich",
+    "name": "Vegetable Sandwich",
+    "price": 8.5,
+    "allergens": ["gluten", "dairy"],
+    "stock": 12
+  },
+  { "id": "coffee", "name": "Coffee", "price": 3.25, "allergens": [], "stock": 20 },
+  { "id": "masala-tea", "name": "Masala Tea", "price": 2.75, "allergens": ["dairy"], "stock": 15 },
+  {
+    "id": "peanut-noodles",
+    "name": "Peanut Noodles",
+    "price": 9.5,
+    "allergens": ["peanuts", "soy", "gluten"],
+    "stock": 5
+  },
+  { "id": "fruit-bowl", "name": "Fruit Bowl", "price": 6, "allergens": [], "stock": 7 },
+  { "id": "vegan-wrap", "name": "Vegan Wrap", "price": 8, "allergens": ["gluten"], "stock": 0 },
+  {
+    "id": "pancakes",
+    "name": "Pancakes",
+    "price": 7.5,
+    "allergens": ["gluten", "eggs", "dairy"],
+    "stock": 9
+  }
+]

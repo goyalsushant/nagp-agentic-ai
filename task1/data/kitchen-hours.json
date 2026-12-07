@@ -1,0 +1,8 @@
+{
+  "timezone": "UTC",
+  "periods": [
+    { "meal": "breakfast", "opens": "07:00", "closes": "10:30" },
+    { "meal": "lunch", "opens": "12:00", "closes": "15:00" },
+    { "meal": "dinner", "opens": "18:00", "closes": "21:30" }
+  ]
+}

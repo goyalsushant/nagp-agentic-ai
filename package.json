@@ -1,0 +1,39 @@
+{
+  "name": "nagp-agentic-ai-assignment",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "tsx task1/src/cli.ts",
+    "mcp": "tsx task1/src/mcp/server.ts",
+    "traces": "tsx task1/src/capture-traces.ts",
+    "demo:limits": "tsx task1/src/demo-limits.ts",
+    "test": "vitest run",
+    "lint": "eslint task1/src task1/test task2/src task2/test --max-warnings=0",
+    "format": "prettier --write package.json tsconfig.json eslint.config.js .prettierrc.json task1/src/**/*.ts task1/test/**/*.ts task1/data/*.json task1/traces/*.json task2/src/**/*.ts task2/test/**/*.ts task2/workflows/*.json",
+    "format:check": "prettier --check package.json tsconfig.json eslint.config.js .prettierrc.json task1/src/**/*.ts task1/test/**/*.ts task1/data/*.json task1/traces/*.json task2/src/**/*.ts task2/test/**/*.ts task2/workflows/*.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@langchain/core": "^1.0.0",
+    "@langchain/langgraph": "^1.0.0",
+    "@langchain/openai": "^1.0.0",
+    "@modelcontextprotocol/client": "^2.0.0",
+    "@modelcontextprotocol/server": "^2.0.0",
+    "dotenv": "^16.4.7",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^22.0.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^2.1.0"
+  }
+}

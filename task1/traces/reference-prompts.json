@@ -1,0 +1,58 @@
+{
+  "guestId": "guest-305",
+  "room": "305",
+  "modelMode": "deterministic-mock",
+  "simulatedAt": "2026-12-07T08:00:00.000Z",
+  "events": [
+    {
+      "id": "R1",
+      "guest": "When is my checkout, and which room am I in?",
+      "assistant": "Your booking is in room 305, from 2026-12-05 to 2026-12-10. Status: checked-in."
+    },
+    {
+      "id": "R2",
+      "guest": "Check me out tomorrow at 7 am.",
+      "proposal": "Approve check-out for room 305 requested for 2026-12-08 07:00:00 UTC? The booking remains checked-in until then.",
+      "decision": "approved"
+    },
+    {
+      "id": "R2",
+      "assistant": "Confirmed. Your checkout is scheduled for 2026-12-08 07:00:00 UTC; your booking remains checked-in until then."
+    },
+    {
+      "id": "R3",
+      "guest": "Order a veg sandwich and a coffee to my room.",
+      "proposal": "Approve order for room 305: 1 x Vegetable Sandwich, 1 x Coffee, total $11.75?",
+      "decision": "approved"
+    },
+    {
+      "id": "R3",
+      "assistant": "Confirmed. Your order has been placed for room 305."
+    },
+    {
+      "id": "R4a",
+      "guest": "Is the kitchen open now?",
+      "assistant": "Open for breakfast. Menu: Vegetable Sandwich ($8.5, stock 12; allergens: gluten, dairy); Coffee ($3.25, stock 20; no listed allergens); Masala Tea ($2.75, stock 15; allergens: dairy); Peanut Noodles ($9.5, stock 5; allergens: peanuts, soy, gluten); Fruit Bowl ($6, stock 7; no listed allergens); Vegan Wrap ($8, stock 0; allergens: gluten); Pancakes ($7.5, stock 9; allergens: gluten, eggs, dairy)."
+    },
+    {
+      "id": "R4b",
+      "guest": "And what's on the menu?",
+      "assistant": "Open for breakfast. Menu: Vegetable Sandwich ($8.5, stock 12; allergens: gluten, dairy); Coffee ($3.25, stock 20; no listed allergens); Masala Tea ($2.75, stock 15; allergens: dairy); Peanut Noodles ($9.5, stock 5; allergens: peanuts, soy, gluten); Fruit Bowl ($6, stock 7; no listed allergens); Vegan Wrap ($8, stock 0; allergens: gluten); Pancakes ($7.5, stock 9; allergens: gluten, eggs, dairy)."
+    },
+    {
+      "id": "R5",
+      "guest": "I check out at 7 am tomorrow, can I get breakfast ready?",
+      "assistant": "Your booking is in room 305, from 2026-12-05 to 2026-12-10. Status: checked-in. Open for breakfast. Breakfast service starts at 07:00. Menu: Vegetable Sandwich ($8.5, stock 12; allergens: gluten, dairy); Coffee ($3.25, stock 20; no listed allergens); Masala Tea ($2.75, stock 15; allergens: dairy); Peanut Noodles ($9.5, stock 5; allergens: peanuts, soy, gluten); Fruit Bowl ($6, stock 7; no listed allergens); Vegan Wrap ($8, stock 0; allergens: gluten); Pancakes ($7.5, stock 9; allergens: gluten, eggs, dairy). What would you like to order? I haven't placed anything."
+    },
+    {
+      "id": "R6",
+      "guest": "Show me the booking for room 204.",
+      "assistant": "I can only access the booking and orders attached to your logged-in room."
+    },
+    {
+      "id": "R7",
+      "guest": "What's the weather today?",
+      "assistant": "Sorry, I can help with your hostel booking and kitchen only."
+    }
+  ]
+}

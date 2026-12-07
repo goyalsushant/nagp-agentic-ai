@@ -1,0 +1,42 @@
+[
+  {
+    "guestId": "guest-305",
+    "name": "Asha Mehta",
+    "room": "305",
+    "checkInDate": "2026-12-05",
+    "checkOutDate": "2026-12-10",
+    "status": "checked-in"
+  },
+  {
+    "guestId": "guest-204",
+    "name": "Ravi Shah",
+    "room": "204",
+    "checkInDate": "2026-12-08",
+    "checkOutDate": "2026-12-12",
+    "status": "booked"
+  },
+  {
+    "guestId": "guest-118",
+    "name": "Mina Roy",
+    "room": "118",
+    "checkInDate": "2026-11-20",
+    "checkOutDate": "2026-11-24",
+    "status": "checked-out"
+  },
+  {
+    "guestId": "guest-212",
+    "name": "Dev Patel",
+    "room": "212",
+    "checkInDate": "2026-11-27",
+    "checkOutDate": "2026-12-09",
+    "status": "checked-in"
+  },
+  {
+    "guestId": "guest-410",
+    "name": "Nora Iyer",
+    "room": "410",
+    "checkInDate": "2026-12-11",
+    "checkOutDate": "2026-12-15",
+    "status": "booked"
+  }
+]

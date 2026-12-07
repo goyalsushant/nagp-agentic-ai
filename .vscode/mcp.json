@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "sunrise-hostel-tools": {
+      "type": "stdio",
+      "command": "npm",
+      "args": ["run", "mcp"],
+      "env": {
+        "GUEST_ID": "guest-305",
+        "GUEST_ROOM": "305"
+      }
+    }
+  }
+}
